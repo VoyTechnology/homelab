@@ -41,7 +41,7 @@ jobs:
     outputs:
       clusters: ${{ steps.list.outputs.clusters }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - id: list
         # One cluster per clusters/environments/<name> directory.
         run: echo "clusters=$(ls clusters/environments | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
@@ -61,19 +61,19 @@ jobs:
         apps/${{ matrix.cluster }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           path: homelab
 
       - name: Checkout homelab-manifests
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: VoyTechnology/homelab-manifests
           token: ${{ secrets.MANIFESTS_REPO_TOKEN }}
           path: base
 
       - name: Install tools
-        uses: jdx/mise-action@v2
+        uses: jdx/mise-action@v5
         with:
           working_directory: homelab
           install_args: go-jsonnet jsonnet-bundler tanka yq flux2 helm
@@ -81,7 +81,7 @@ jobs:
       - name: Allow jb to clone the private ha-data repo
         # Read-only deploy key on VoyTechnology/ha-data; only that repo is
         # rewritten to ssh, other dependencies stay on https.
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.HA_DATA_DEPLOY_KEY }}
 
@@ -93,7 +93,7 @@ jobs:
         run: mise bin-paths >> "$GITHUB_PATH"
 
       - name: Cache jsonnet dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             homelab/apps/vendor

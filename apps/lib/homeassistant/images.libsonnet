@@ -2,8 +2,8 @@
 {
   homeassistant+: {
     _images+:: {
-      // renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
-      homeassistant: 'ghcr.io/home-assistant/home-assistant:2026.10.2',
+      // renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant automerge=false
+      homeassistant: 'ghcr.io/home-assistant/home-assistant:2026.11.2',
     },
   },
   otbr+: {
@@ -23,7 +23,7 @@
   matterhub+: {
     _images+:: {
       // renovate: datasource=docker depName=ghcr.io/riddix/home-assistant-matter-hub
-      matterhub: 'ghcr.io/riddix/home-assistant-matter-hub:2.0.48',
+      matterhub: 'ghcr.io/riddix/home-assistant-matter-hub:2.0.60',
     },
   },
   _images+:: {
