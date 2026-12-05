@@ -26,6 +26,7 @@ local hidden(o) = [o[n] for n in std.objectFieldsAll(o)];
           },
           frontend: { themes: ha.includeDir('merge_named', 'themes') },
           template: std.flattenArrays(hidden(home.haTemplates)),
+          light: std.flattenArrays(hidden(home.haLights)),
           utility_meter: std.foldl(function(acc, m) acc + m, hidden(home.haUtilityMeters), {}),
           zha: {
             enable_quirks: true,
