@@ -164,6 +164,35 @@ local grafanaRule(group, r, datasourceUid, duplicate) =
           'Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is over 90% full',
         ),
         rule(
+          'PVCUsageHigh',
+          'kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 0.80',
+          '15m',
+          'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is over 80% full',
+        ),
+        // Catches a fast fill (such as a runaway database) well before the mixin's 3% critical level.
+        rule(
+          'PVCFillingFast',
+          |||
+            predict_linear(kubelet_volume_stats_available_bytes[6h], 24 * 3600) < 0
+            and kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.5
+          |||,
+          '30m',
+          'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} will be full within 24h',
+          'critical',
+        ),
+        rule(
+          'PVCInodesLow',
+          'kubelet_volume_stats_inodes_free / kubelet_volume_stats_inodes < 0.10',
+          '15m',
+          'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has under 10% free inodes',
+        ),
+        rule(
+          'PVCNotBound',
+          'kube_persistentvolumeclaim_status_phase{phase=~"Pending|Lost"} == 1',
+          '15m',
+          'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ $labels.phase }}',
+        ),
+        rule(
           'NodeMemoryLow',
           'node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10',
           '15m',
