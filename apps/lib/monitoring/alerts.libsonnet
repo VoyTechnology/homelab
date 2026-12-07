@@ -189,7 +189,7 @@ local grafanaRule(group, r, datasourceUid, duplicate) =
           '15m',
           'Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is over 90% full',
         ),
-        // kubelet_volume_stats_* comes from alloy-volumes.alloy (k3s's kubelet has none of its own).
+        // kubelet_volume_stats_* comes from otelcol-volumes.yaml (k3s's kubelet has none of its own).
         rule(
           'PVCUsageHigh',
           '1 - kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes > 0.80',

@@ -297,7 +297,7 @@ prometheus.relabel "cloud_filter" {
     regex = string.join([
       // Scrape health of every target, including Mimir and Alloy themselves.
       "up",
-      // PVC fullness. Empty from the kubelet on k3s; alloy-volumes.alloy ships the real series.
+      // PVC fullness. Empty from the kubelet on k3s; volumestats.libsonnet ships the real series.
       "kubelet_volume_stats_(available|capacity|used)_bytes",
       // Longhorn disk fullness, volume health and backup target (k3s's kubelet has no volume stats).
       "longhorn_disk_(usage|capacity)_bytes",
