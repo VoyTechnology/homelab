@@ -28,7 +28,7 @@ local container = (import 'k.libsonnet').core.v1.container;
     + container.resources.withLimits({ memory: '128Mi' }),
 
   // Not measured yet: one small receiver per node. Re-check usage after this lands.
-  alloy_volumes_container+::
+  volume_stats_container+::
     container.resources.withRequests({ cpu: '10m', memory: '64Mi' })
     + container.resources.withLimits({ memory: '192Mi' }),
 }

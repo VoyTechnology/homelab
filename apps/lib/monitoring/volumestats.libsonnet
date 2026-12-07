@@ -1,5 +1,6 @@
-// Per-PVC volume usage. Alloy on every node reads the kubelet stats API and ships the numbers as
-// kubelet_volume_stats_*, which k3s's kubelet does not expose itself. See alloy-volumes.alloy.
+// Per-PVC volume usage. An OpenTelemetry Collector on every node reads the kubelet stats API and
+// ships the numbers as kubelet_volume_stats_*, which k3s's kubelet does not expose itself.
+// See otelcol-volumes.yaml.
 local k = import 'k.libsonnet';
 
 local container = k.core.v1.container;
@@ -13,38 +14,35 @@ local clusterRoleBinding = k.rbac.v1.clusterRoleBinding;
 local subject = k.rbac.v1.subject;
 local daemonSet = k.apps.v1.daemonSet;
 
+local config = importstr 'otelcol-volumes.yaml';
+
 {
   local this = self,
 
-  alloy_volumes_service_account: serviceAccount.new('alloy-volumes'),
+  volume_stats_service_account: serviceAccount.new('volume-stats'),
 
-  // The kubelet authorizes /stats/summary as nodes/stats.
-  alloy_volumes_cluster_role:
-    clusterRole.new('alloy-volumes')
+  // The kubelet authorizes /stats/summary as nodes/stats and /pods as nodes/pods.
+  volume_stats_cluster_role:
+    clusterRole.new('volume-stats')
     + clusterRole.withRules([
-      { apiGroups: [''], resources: ['nodes/stats'], verbs: ['get'] },
+      { apiGroups: [''], resources: ['nodes/stats', 'nodes/pods'], verbs: ['get'] },
     ]),
 
-  alloy_volumes_cluster_role_binding:
-    clusterRoleBinding.new('alloy-volumes')
-    + clusterRoleBinding.bindRole(this.alloy_volumes_cluster_role)
+  volume_stats_cluster_role_binding:
+    clusterRoleBinding.new('volume-stats')
+    + clusterRoleBinding.bindRole(this.volume_stats_cluster_role)
     + clusterRoleBinding.withSubjects([
       subject.withKind('ServiceAccount')
-      + subject.withName('alloy-volumes')
+      + subject.withName('volume-stats')
       + subject.withNamespace($._config.namespace),
     ]),
 
-  alloy_volumes_config_map:
-    configMap.new('alloy-volumes-config', { 'config.alloy': importstr 'alloy-volumes.alloy' }),
+  volume_stats_config_map:
+    configMap.new('volume-stats-config', { 'config.yaml': config }),
 
-  alloy_volumes_container::
-    container.new('alloy', this._images.alloy)
-    + container.withArgs([
-      'run',
-      '/etc/alloy/config.alloy',
-      '--storage.path=/tmp/alloy',
-      '--server.http.listen-addr=0.0.0.0:12345',
-    ])
+  volume_stats_container::
+    container.new('otelcol', this._images.otelCollector)
+    + container.withArgs(['--config=/etc/otelcol/config.yaml'])
     + container.withEnv([
       { name: 'CLUSTER_NAME', value: $._config.cluster },
       { name: 'K8S_NODE_IP', valueFrom: { fieldRef: { fieldPath: 'status.hostIP' } } },
@@ -52,30 +50,24 @@ local daemonSet = k.apps.v1.daemonSet;
       { name: 'PROMETHEUS_URL', valueFrom: { secretKeyRef: { name: 'grafana-cloud', key: 'metrics-url' } } },
       { name: 'TOKEN', valueFrom: { secretKeyRef: { name: 'grafana-cloud', key: 'token' } } },
     ])
-    + container.withPorts([
-      containerPort.newNamed(name='http-metrics', containerPort=12345),
-    ])
-    + container.readinessProbe.httpGet.withPath('/-/ready')
-    + container.readinessProbe.httpGet.withPort(12345)
-    + container.readinessProbe.withInitialDelaySeconds(10)
+    + container.securityContext.withAllowPrivilegeEscalation(false)
+    + container.securityContext.capabilities.withDrop(['ALL'])
     + container.withVolumeMounts([
-      volumeMount.new('config', '/etc/alloy', false),
+      volumeMount.new('config', '/etc/otelcol', true),
     ]),
 
-  alloy_volumes_daemon_set:
-    daemonSet.new('alloy-volumes', [
-      this.alloy_volumes_container,
-      // Reloads Alloy when the ConfigMap changes; it only talks to localhost:12345.
-      this.alloy_config_reloader_container,
-    ])
+  volume_stats_daemon_set:
+    daemonSet.new('volume-stats', [this.volume_stats_container])
     + daemonSet.spec.updateStrategy.withType('RollingUpdate')
     + daemonSet.spec.updateStrategy.rollingUpdate.withMaxUnavailable(1)
-    + daemonSet.spec.template.spec.withServiceAccountName('alloy-volumes')
+    // The collector does not reload its config, so a change rolls the pods.
+    + daemonSet.spec.template.metadata.withAnnotations({ 'config-hash': std.md5(config) })
+    + daemonSet.spec.template.spec.withServiceAccountName('volume-stats')
     + daemonSet.spec.template.spec.withNodeSelector({ 'kubernetes.io/os': 'linux' })
     + daemonSet.spec.template.spec.withTolerations([
       { effect: 'NoSchedule', operator: 'Exists' },
     ])
     + daemonSet.spec.template.spec.withVolumes([
-      volume.fromConfigMap('config', 'alloy-volumes-config'),
+      volume.fromConfigMap('config', 'volume-stats-config'),
     ]),
 }

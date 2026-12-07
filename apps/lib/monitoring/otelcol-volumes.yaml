@@ -1,0 +1,74 @@
+# Per-PVC volume usage, read from each node's kubelet stats API (/stats/summary).
+#
+# k3s's kubelet does not expose kubelet_volume_stats_* on /metrics, although it holds the numbers.
+# This runs on every node (K8S_NODE_IP is the node's own address), keeps the PVC-backed volumes and
+# renames the series to the kubelet's metric names and labels, so the kubernetes-mixin dashboards
+# work unchanged. Alloy has no kubeletstats receiver, so this is the OpenTelemetry Collector.
+extensions:
+  basicauth/cloud:
+    client_auth:
+      username: ${env:GRAFANA_USER}
+      password: ${env:TOKEN}
+
+receivers:
+  kubelet_stats:
+    collection_interval: 60s
+    auth_type: serviceAccount
+    endpoint: https://${env:K8S_NODE_IP}:10250
+    insecure_skip_verify: true
+    metric_groups: [volume]
+    # Adds k8s.volume.type, and with it the claim name; reads the node's pod list (nodes/pods).
+    extra_metadata_labels: [k8s.volume.type]
+
+processors:
+  # Only volumes backed by a PVC, and only the usage series (inodes.used is inodes - inodes.free).
+  filter/pvc:
+    error_mode: ignore
+    metrics:
+      metric:
+        - 'metric.name == "k8s.volume.inodes.used"'
+      datapoint:
+        - 'resource.attributes["k8s.volume.type"] != "persistentVolumeClaim"'
+  transform/names:
+    error_mode: ignore
+    metric_statements:
+      - context: metric
+        statements:
+          - set(metric.name, "kubelet_volume_stats_available") where metric.name == "k8s.volume.available"
+          - set(metric.name, "kubelet_volume_stats_capacity") where metric.name == "k8s.volume.capacity"
+          - set(metric.name, "kubelet_volume_stats_inodes") where metric.name == "k8s.volume.inodes"
+          - set(metric.name, "kubelet_volume_stats_inodes_free") where metric.name == "k8s.volume.inodes.free"
+          # The inode counts have unit 1, which the exporter would turn into a _ratio suffix.
+          - set(metric.unit, "") where IsMatch(metric.name, "kubelet_volume_stats_inodes.*")
+      - context: datapoint
+        statements:
+          - set(datapoint.attributes["namespace"], resource.attributes["k8s.namespace.name"])
+          - set(datapoint.attributes["persistentvolumeclaim"], resource.attributes["k8s.persistentvolumeclaim.name"])
+          - set(datapoint.attributes["pod"], resource.attributes["k8s.pod.name"])
+          # The job the kubernetes-mixin selects kubelet series by (see mixins.libsonnet).
+          - set(datapoint.attributes["job"], "integrations/kubernetes/kubelet")
+
+exporters:
+  prometheusremotewrite/cloud:
+    # grafana-cloud/metrics-url holds only the host; the push path is appended here.
+    endpoint: ${env:PROMETHEUS_URL}/api/prom/push
+    auth:
+      authenticator: basicauth/cloud
+    external_labels:
+      cluster: ${env:CLUSTER_NAME}
+    target_info:
+      enabled: false
+  prometheusremotewrite/mimir:
+    endpoint: http://distributor.metrics-system.svc.cluster.local:8080/api/v1/push
+    external_labels:
+      cluster: ${env:CLUSTER_NAME}
+    target_info:
+      enabled: false
+
+service:
+  extensions: [basicauth/cloud]
+  pipelines:
+    metrics:
+      receivers: [kubelet_stats]
+      processors: [filter/pvc, transform/names]
+      exporters: [prometheusremotewrite/cloud, prometheusremotewrite/mimir]
