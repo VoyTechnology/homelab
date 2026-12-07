@@ -299,7 +299,10 @@ prometheus.relabel "cloud_filter" {
       "up",
       // PVC fullness.
       "kubelet_volume_stats_(available|capacity|used)_bytes",
-      "kubelet_volume_stats_inodes(_free)?",
+      // Longhorn disk fullness, volume health and backup target (k3s's kubelet has no volume stats).
+      "longhorn_disk_(usage|capacity)_bytes",
+      "longhorn_volume_robustness",
+      "longhorn_backup_target_status",
       // Node disk, memory and CPU.
       "node_filesystem_(avail|size)_bytes",
       "node_memory_(MemAvailable|MemTotal)_bytes",

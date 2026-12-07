@@ -152,6 +152,31 @@ local grafanaRule(group, r, datasourceUid, duplicate) =
       ],
     },
     {
+      name: 'homelab.storage',
+      rules: [
+        rule(
+          'LonghornVolumeDegraded',
+          'longhorn_volume_robustness{state="degraded"} == 1',
+          '30m',
+          'Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is degraded',
+        ),
+        rule(
+          'LonghornVolumeFaulted',
+          'longhorn_volume_robustness{state="faulted"} == 1',
+          '5m',
+          'Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is faulted',
+          'critical',
+        ),
+        // Without a working backup target no volume has a backup.
+        rule(
+          'LonghornBackupTargetUnavailable',
+          'longhorn_backup_target_status{condition="unavailable"} == 1',
+          '1h',
+          'Longhorn backup target {{ $labels.backup_target }} is unavailable, so there are no backups',
+        ),
+      ],
+    },
+    {
       name: 'homelab.capacity',
       rules: [
         rule(
@@ -163,28 +188,20 @@ local grafanaRule(group, r, datasourceUid, duplicate) =
           '15m',
           'Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is over 90% full',
         ),
+        // k3s's kubelet does not expose kubelet_volume_stats_*, so volume fullness comes from
+        // Longhorn: per-disk usage here, and volume health and backups in homelab.storage.
         rule(
-          'PVCUsageHigh',
-          'kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 0.80',
+          'LonghornDiskUsageHigh',
+          'longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes > 0.80',
           '15m',
-          'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is over 80% full',
+          'Longhorn disk {{ $labels.disk }} on {{ $labels.node }} is over 80% full',
         ),
-        // Catches a fast fill (such as a runaway database) well before the mixin's 3% critical level.
         rule(
-          'PVCFillingFast',
-          |||
-            predict_linear(kubelet_volume_stats_available_bytes[6h], 24 * 3600) < 0
-            and kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.5
-          |||,
-          '30m',
-          'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} will be full within 24h',
+          'LonghornDiskUsageCritical',
+          'longhorn_disk_usage_bytes / longhorn_disk_capacity_bytes > 0.90',
+          '5m',
+          'Longhorn disk {{ $labels.disk }} on {{ $labels.node }} is over 90% full',
           'critical',
-        ),
-        rule(
-          'PVCInodesLow',
-          'kubelet_volume_stats_inodes_free / kubelet_volume_stats_inodes < 0.10',
-          '15m',
-          'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has under 10% free inodes',
         ),
         rule(
           'PVCNotBound',
