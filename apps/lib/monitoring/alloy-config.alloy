@@ -297,8 +297,12 @@ prometheus.relabel "cloud_filter" {
     regex = string.join([
       // Scrape health of every target, including Mimir and Alloy themselves.
       "up",
-      // PVC fullness.
+      // PVC fullness. Empty from the kubelet on k3s; alloy-volumes.alloy ships the real series.
       "kubelet_volume_stats_(available|capacity|used)_bytes",
+      // Longhorn disk fullness, volume health and backup target (k3s's kubelet has no volume stats).
+      "longhorn_disk_(usage|capacity)_bytes",
+      "longhorn_volume_robustness",
+      "longhorn_backup_target_status",
       // Node disk, memory and CPU.
       "node_filesystem_(avail|size)_bytes",
       "node_memory_(MemAvailable|MemTotal)_bytes",
@@ -313,7 +317,7 @@ prometheus.relabel "cloud_filter" {
       "kube_daemonset_status_(current|desired|updated)_number_scheduled",
       "kube_daemonset_status_number_(available|misscheduled)",
       // Volume alerts skip read-only and excluded claims; PV phase for the errors alert.
-      "kube_persistentvolumeclaim_(access_mode|labels)",
+      "kube_persistentvolumeclaim_(access_mode|labels|status_phase)",
       "kube_persistentvolume_status_phase",
       // Flux: Ready/suspended state per object (flux.libsonnet), and the reconcile count of the
       // controllers, which stops growing when something is not reconciling. Not the histogram buckets.

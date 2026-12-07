@@ -1,0 +1,94 @@
+// Per-PVC volume usage, read from each node's kubelet stats API (/stats/summary).
+//
+// k3s's kubelet does not expose kubelet_volume_stats_* on /metrics, although it holds the
+// numbers. This runs on every node (K8S_NODE_IP is the node's own address), converts them to
+// the kubelet's metric names and labels so the kubernetes-mixin alerts and dashboards work
+// unchanged, and ships them to Grafana Cloud and the local Mimir.
+otelcol.receiver.kubeletstats "volumes" {
+  collection_interval  = "60s"
+  auth_type            = "serviceAccount"
+  endpoint             = string.join(["https://", sys.env("K8S_NODE_IP"), ":10250"], "")
+  insecure_skip_verify = true
+  metric_groups        = ["volume"]
+
+  output {
+    metrics = [otelcol.exporter.prometheus.volumes.input]
+  }
+}
+
+otelcol.exporter.prometheus "volumes" {
+  // The pod, namespace and claim names are resource attributes; make them labels.
+  resource_to_telemetry_conversion = true
+  forward_to                       = [prometheus.relabel.volumes.receiver]
+}
+
+prometheus.relabel "volumes" {
+  forward_to = [
+    prometheus.remote_write.cloud.receiver,
+    prometheus.remote_write.mimir.receiver,
+  ]
+
+  // Only volumes backed by a PVC, and only the usage series.
+  rule {
+    source_labels = ["k8s_volume_type"]
+    action        = "keep"
+    regex         = "persistentVolumeClaim"
+  }
+  rule {
+    source_labels = ["__name__"]
+    action        = "keep"
+    regex         = "k8s_volume_(available|capacity)_bytes|k8s_volume_inodes(_free)?"
+  }
+
+  // k8s_volume_available_bytes -> kubelet_volume_stats_available_bytes, and so on.
+  rule {
+    source_labels = ["__name__"]
+    target_label  = "__name__"
+    regex         = "k8s_volume_(.*)"
+    replacement   = "kubelet_volume_stats_$1"
+  }
+  rule {
+    source_labels = ["k8s_namespace_name"]
+    target_label  = "namespace"
+  }
+  rule {
+    source_labels = ["k8s_persistentvolumeclaim_name"]
+    target_label  = "persistentvolumeclaim"
+  }
+  rule {
+    source_labels = ["k8s_pod_name"]
+    target_label  = "pod"
+  }
+  // The job the kubernetes-mixin selects kubelet series by (see mixins.libsonnet).
+  rule {
+    target_label = "job"
+    replacement  = "integrations/kubernetes/kubelet"
+  }
+  rule {
+    regex  = "k8s_.*"
+    action = "labeldrop"
+  }
+}
+
+prometheus.remote_write "cloud" {
+  external_labels = {
+    cluster = sys.env("CLUSTER_NAME"),
+  }
+  endpoint {
+    // grafana-cloud/metrics-url holds only the host; the push path is appended here.
+    url = string.join([sys.env("PROMETHEUS_URL"), "/api/prom/push"], "")
+    basic_auth {
+      username = sys.env("GRAFANA_USER")
+      password = sys.env("TOKEN")
+    }
+  }
+}
+
+prometheus.remote_write "mimir" {
+  external_labels = {
+    cluster = sys.env("CLUSTER_NAME"),
+  }
+  endpoint {
+    url = "http://distributor.metrics-system.svc.cluster.local:8080/api/v1/push"
+  }
+}

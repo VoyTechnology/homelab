@@ -7,6 +7,7 @@
 + (import 'kube-state-metrics.libsonnet')
 + (import 'flux.libsonnet')
 + (import 'node-exporter.libsonnet')
++ (import 'volumestats.libsonnet')
 + (import 'images.libsonnet')
 + (import 'scaling.libsonnet')
 + (import 'route.libsonnet')
