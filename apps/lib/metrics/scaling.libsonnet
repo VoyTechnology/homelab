@@ -37,15 +37,15 @@ local memcachedCpu = { cpu_requests: '20m', exporter_cpu_requests: '5m' };
   // 24Gi querier). The workers are Raspberry Pis with ~4GiB each, so cap everything.
   // Observed over 30 days: compactor ~100Mi (peak 145Mi), ingester ~460Mi, querier ~280Mi (peak 320Mi),
   // query-frontend ~70Mi, query-scheduler ~50Mi, store-gateway ~110Mi, ruler ~340Mi.
-  compactor_container+: resources('20m', '256Mi', '1Gi'),
+  compactor_container+: resources('20m', '256Mi', '512Mi'),
   // 768Mi was OOMKilled at startup.
-  distributor_container+: resources('100m', '1Gi', '1Gi'),
+  distributor_container+: resources('100m', '384Mi', '1Gi'),
   ingester_container+: resources('50m', '512Mi', '1Gi'),
   querier_container+: resources('20m', '384Mi', '768Mi'),
   query_frontend_container+: resources('10m', '128Mi', '384Mi'),
   query_scheduler_container+: resources('10m', '64Mi', '256Mi'),
   // Mimir derives GOMEMLIMIT from the memory request, so keep it well above the ~110Mi in use.
-  store_gateway_container+: resources('20m', '192Mi', '768Mi'),
+  store_gateway_container+: resources('20m', '192Mi', '512Mi'),
   ruler_container+: resources('50m', '384Mi', '512Mi') + k.util.resourcesLimits('1', '512Mi'),
 
   // Memcached sizes are derived from memory_limit_mb (the library defaults to 6GiB for chunks).
