@@ -1,11 +1,5 @@
 // Pinned here, not in the libraries, so Renovate can bump them.
 {
-  homeassistant+: {
-    _images+:: {
-      // renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant automerge=false
-      homeassistant: 'ghcr.io/home-assistant/home-assistant:2026.12.0',
-    },
-  },
   otbr+: {
     _images+:: {
       // renovate: datasource=docker depName=ghcr.io/ownbee/hass-otbr-docker

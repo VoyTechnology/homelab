@@ -287,7 +287,7 @@
           "subdir": "homeassistant"
         }
       },
-      "version": "main"
+      "version": "homeassistant/v0.1.2"
     },
     {
       "source": {
