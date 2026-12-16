@@ -268,18 +268,7 @@ prometheus.scrape "pods" {
 // already emit native histograms natively, which none of ours do), so
 // scraped histograms stay classic-histogram-only here.
 prometheus.operator.servicemonitors "services" {
-  forward_to = [prometheus.relabel.servicemonitor_filter.receiver]
-}
-
-// Drop Home Assistant's per-entity timestamp and state-change counters, the bulk of its series;
-// they are not graphed.
-prometheus.relabel "servicemonitor_filter" {
   forward_to = [prometheus.remote_write.mimir.receiver]
-  rule {
-    source_labels = ["__name__"]
-    action = "drop"
-    regex = "homeassistant_(last_updated_time_seconds|state_change_total|state_change_created)"
-  }
 }
 
 // Filter metrics before sending to Grafana Cloud.
