@@ -278,7 +278,7 @@
           "subdir": "opencloud"
         }
       },
-      "version": "main"
+      "version": "opencloud/v0.1.0"
     },
     {
       "source": {
