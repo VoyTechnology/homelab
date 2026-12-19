@@ -1,14 +1,11 @@
-// Files and generated secrets live on s1-bet1, in a host directory, next to Paperless.
+// Files and generated secrets live on s1-bet1, next to Paperless, and are mounted over NFS like
+// the media apps in home-services do, so the pod can run on any node. The directories must exist
+// on s1-bet1 and be writable by uid 1000, which the image runs as.
 {
-  volumes+:: {
-    [d]: { hostPath: { path: '/storage/OpenCloud/' + d, type: 'DirectoryOrCreate' } }
-    for d in ['config', 'data']
-  },
+  local nfs(path) = { nfs: { server: 's1-bet1', path: '/storage/OpenCloud/' + path } },
 
-  deployment+: { spec+: { template+: { spec+: {
-    // A hostPath exists on one node only.
-    nodeSelector: { 'kubernetes.io/hostname': 's1-bet1' },
-    // The image runs as uid 1000, which cannot write to a directory the kubelet created as root.
-    securityContext: { runAsUser: 0 },
-  } } } },
+  volumes+:: {
+    config: nfs('config'),
+    data: nfs('data'),
+  },
 }
