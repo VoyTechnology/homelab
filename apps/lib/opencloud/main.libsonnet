@@ -4,6 +4,7 @@
 + (import 'images.libsonnet')
 + (import 'scaling.libsonnet')
 + (import 'namespace.libsonnet')
++ (import 'storage.libsonnet')
 + (import 'opencloud.libsonnet')
 + (import 'oidc.libsonnet')
 + (import 'route.libsonnet')
