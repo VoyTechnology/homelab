@@ -15,5 +15,8 @@
   settings: {
     // Allow two replicas of a volume on one node (e.g. on its two disks) when no other node has room.
     replicaSoftAntiAffinity: setting('replica-soft-anti-affinity', 'true'),
+    // Move replicas towards nodes and disks with more room. `least-effort` only rebalances when it
+    // is cheap; `best-effort` also evens out disks, at the cost of more rebuilds.
+    replicaAutoBalance: setting('replica-auto-balance', 'least-effort'),
   },
 }
