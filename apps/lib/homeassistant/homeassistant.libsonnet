@@ -41,5 +41,18 @@ local hidden(o) = [o[n] for n in std.objectFieldsAll(o)];
           },
         },
       },
+
+      // Drop the series nobody graphs, the bulk of Home Assistant's. Kept: the sensor, climate
+      // temperature, light, switch and state series. Remove a name to get it back.
+      metric_relabelings+:: [{
+        sourceLabels: ['__name__'],
+        action: 'drop',
+        regex: std.join('|', [
+          'homeassistant_(last_updated_time_seconds|state_change_total|state_change_created)',
+          'homeassistant_(entity_available|entity_info|update_state)',
+          'homeassistant_climate_(action|mode|preset_mode)',
+          'homeassistant_automation_triggered_count_created',
+        ]),
+      }],
     },
 }
