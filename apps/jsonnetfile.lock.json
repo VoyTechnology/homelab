@@ -145,6 +145,16 @@
       "source": {
         "git": {
           "remote": "https://github.com/VoyTechnology/home-libsonnet.git",
+          "subdir": "opencloud"
+        }
+      },
+      "version": "5f3e8fa97e51c22ec14ba5fb1a158484f6ae3764",
+      "sum": "uv+P9omLAUh8enMGf09+l6tDxWs7wCtJr3toTkWqX04="
+    },
+    {
+      "source": {
+        "git": {
+          "remote": "https://github.com/VoyTechnology/home-libsonnet.git",
           "subdir": "otbr"
         }
       },

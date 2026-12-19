@@ -1,0 +1,12 @@
+{
+  "apiVersion": "tanka.dev/v1alpha1",
+  "kind": "Environment",
+  "metadata": {
+    "name": "opencloud/bet1",
+    "labels": {
+      "flux.bednarzak.com/depends-on.pocketid": "true",
+      "flux.bednarzak.com/depends-on.gateway": "true"
+    }
+  },
+  "spec": { "namespace": "opencloud" }
+}

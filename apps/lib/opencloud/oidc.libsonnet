@@ -1,0 +1,25 @@
+// The Pocket ID client for the web app. The operator creates the client; no Secret is needed because
+// the client is public (PKCE) and its ID is fixed here. No generated library for the CRDs, so a plain object.
+{
+  local hosts = [$._config.internalHost, $._config.externalHost],
+
+  oidcClient: {
+    apiVersion: 'pocketid.internal/v1alpha1',
+    kind: 'PocketIDOIDCClient',
+    metadata: { name: 'opencloud', namespace: $._config.namespace },
+    spec: {
+      name: 'OpenCloud',
+      clientID: $._config.oidcClientId,
+      isPublic: true,
+      pkceEnabled: true,
+      // Both hosts are listed so that enabling the external route needs no change in Pocket ID.
+      callbackUrls: std.flattenArrays([
+        ['https://%s/' % h, 'https://%s/oidc-callback.html' % h, 'https://%s/oidc-silent-redirect.html' % h]
+        for h in hosts
+      ]),
+      launchUrl: $._config.url,
+      allowedUserGroups: [{ name: 'member', namespace: $._config.pocketidNamespace }],
+      secret: { enabled: false },
+    },
+  },
+}
