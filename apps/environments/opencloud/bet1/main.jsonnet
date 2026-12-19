@@ -1,6 +1,6 @@
-// The app is flat; the nesting under `opencloud` is added here.
-{
-  opencloud: (import 'opencloud/main.libsonnet') + {
+(import 'opencloud/main.libsonnet')
++ {
+  opencloud+: {
     _config+:: {
       internal_host: 'cloud.bet1.bednarzak.com',
       external_host: 'cloud.bednarzak.com',
