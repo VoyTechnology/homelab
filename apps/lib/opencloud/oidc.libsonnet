@@ -9,7 +9,7 @@
     metadata: { name: 'opencloud', namespace: $._config.namespace },
     spec: {
       name: 'OpenCloud',
-      clientID: $._config.oidc_client_id,
+      clientID: 'opencloud',
       isPublic: true,
       pkceEnabled: true,
       // Both hosts are listed so that enabling the external route needs no change in Pocket ID.

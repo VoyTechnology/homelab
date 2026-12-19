@@ -10,7 +10,6 @@
     url: 'https://' + (if self.expose_externally then self.external_host else self.internal_host),
     // Pocket ID is the identity provider for login.
     oidc_host: 'login.bednarzak.com',
-    oidc_client_id: 'opencloud',
     pocketid_namespace: 'pocketid',
   },
 }

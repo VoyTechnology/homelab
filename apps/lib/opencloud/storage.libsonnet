@@ -1,6 +1,6 @@
 // Files and generated secrets live on s1-bet1, in a host directory, next to Paperless.
 {
-  opencloud_volumes+:: {
+  volumes+:: {
     [d]: { hostPath: { path: '/storage/OpenCloud/' + d, type: 'DirectoryOrCreate' } }
     for d in ['config', 'data']
   },

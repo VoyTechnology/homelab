@@ -6,7 +6,7 @@ local utils = import 'utils/main.libsonnet';
     'opencloud',
     $._config.internal_host,
     $.service.metadata.name,
-    $.opencloud_port,
+    $.port,
     utils.routes.gateways.internal,
   ),
 
@@ -15,7 +15,7 @@ local utils = import 'utils/main.libsonnet';
     'opencloud-external',
     $._config.external_host,
     $.service.metadata.name,
-    $.opencloud_port,
+    $.port,
     utils.routes.gateways.cloudflare,
   ) else {},
 }
