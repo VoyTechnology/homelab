@@ -23,7 +23,10 @@
         for h in hosts
       ]),
       launchUrl: 'https://%s' % $._config.host,
-      allowedUserGroups: [{ name: 'member', namespace: $._config.pocketid_namespace }],
+      allowedUserGroups: [
+        { name: group, namespace: $._config.pocketid_namespace }
+        for group in ['member', 'infra']
+      ],
       secret: { enabled: false },
     },
   },

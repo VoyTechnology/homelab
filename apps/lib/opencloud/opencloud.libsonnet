@@ -5,7 +5,6 @@
     OC_EXCLUDE_RUN_SERVICES: 'idp',
     OC_OIDC_ISSUER: 'https://%s' % $._config.oidc_host,
     WEBFINGER_WEB_OIDC_CLIENT_ID: 'opencloud',
-    WEBFINGER_WEB_OIDC_CLIENT_SCOPES: 'openid profile email',
     PROXY_OIDC_REWRITE_WELLKNOWN: true,
     // Accounts are created on first login, named after the Pocket ID username.
     PROXY_AUTOPROVISION_ACCOUNTS: true,

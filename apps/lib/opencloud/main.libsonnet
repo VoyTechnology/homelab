@@ -9,6 +9,7 @@
     + (import 'namespace.libsonnet')
     + (import 'storage.libsonnet')
     + (import 'opencloud.libsonnet')
+    + (import 'roles.libsonnet')
     + (import 'oidc.libsonnet')
     + (import 'route.libsonnet'),
 }
