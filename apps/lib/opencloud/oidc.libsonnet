@@ -22,7 +22,7 @@
         ]
         for h in hosts
       ]),
-      launchUrl: $._config.url,
+      launchUrl: 'https://%s' % $._config.host,
       allowedUserGroups: [{ name: 'member', namespace: $._config.pocketid_namespace }],
       secret: { enabled: false },
     },
