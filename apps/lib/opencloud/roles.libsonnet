@@ -1,7 +1,8 @@
 local k = import 'github.com/jsonnet-libs/k8s-libsonnet/1.35/main.libsonnet';
 
-// Roles come from the Pocket ID groups claim: infra is admin, member is a normal user. The
-// mapping can only be set in proxy.yaml, which is mounted next to the generated config.
+// Roles come from the Pocket ID groups claim: infra is admin, member is a normal user and guest
+// can only view (user-light). A user in none of these groups cannot sign in. The mapping can
+// only be set in proxy.yaml, which is mounted next to the generated config.
 {
   proxy_config:: {
     role_assignment: {
@@ -11,6 +12,7 @@ local k = import 'github.com/jsonnet-libs/k8s-libsonnet/1.35/main.libsonnet';
         role_mapping: [
           { role_name: 'admin', claim_value: 'infra' },
           { role_name: 'user', claim_value: 'member' },
+          { role_name: 'user-light', claim_value: 'guest' },
         ],
       },
     },

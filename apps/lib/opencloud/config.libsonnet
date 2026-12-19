@@ -8,6 +8,5 @@
     // The host OpenCloud and the Pocket ID client advertise: the external one once it is
     // enabled.
     host: if self.expose_externally then self.external_host else self.internal_host,
-    pocketid_namespace: 'pocketid',
   },
 }

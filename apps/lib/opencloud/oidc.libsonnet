@@ -23,10 +23,7 @@
         for h in hosts
       ]),
       launchUrl: 'https://%s' % $._config.host,
-      allowedUserGroups: [
-        { name: group, namespace: $._config.pocketid_namespace }
-        for group in ['member', 'infra']
-      ],
+      // No allowed groups: every Pocket ID user can sign in. Their group sets the role.
       secret: { enabled: false },
     },
   },
