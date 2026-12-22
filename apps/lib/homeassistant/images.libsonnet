@@ -22,6 +22,6 @@
   },
   _images+:: {
     // renovate: datasource=docker depName=curlimages/curl
-    curl: 'curlimages/curl:8.23.0',
+    curl: 'curlimages/curl:8.24.0',
   },
 }
