@@ -1,14 +1,19 @@
 // Reloads Home Assistant after the mixin ConfigMaps (automations, scripts, scenes, dashboards) change, so
-// they apply without restarting it. Flux has no post-sync hook, and a Job is immutable, so the name carries a
-// hash of the ConfigMaps: a change creates a new Job and pruning removes the old one. Do not set a TTL on it,
-// Flux would create it again. Changes to configuration.yaml still roll the pod through the library's checksum.
+// they apply without restarting it. Flux has no post-sync hook, so the name carries a hash of the ConfigMaps:
+// a change creates a new Job and pruning removes the old one. A Job is immutable, so `force` lets Flux
+// recreate it when anything else in it changes, such as the image. Do not set a TTL on it, Flux would create
+// it again. Changes to configuration.yaml still roll the pod through the library's checksum.
 {
   reloadHash:: std.substr(std.md5(std.manifestJsonEx($.homeassistant.haMixinConfigMaps, '')), 0, 8),
 
   reloadJob: {
     apiVersion: 'batch/v1',
     kind: 'Job',
-    metadata: { name: 'homeassistant-reload-' + $.reloadHash, namespace: $._config.namespace },
+    metadata: {
+      name: 'homeassistant-reload-' + $.reloadHash,
+      namespace: $._config.namespace,
+      annotations: { 'kustomize.toolkit.fluxcd.io/force': 'enabled' },
+    },
     spec: {
       backoffLimit: 3,
       template: { spec: {
